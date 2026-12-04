@@ -50,7 +50,6 @@ use Helioviewer\EventsApi\Events\Sources\WSA\Footpoint as WsaFootpoint;
 use Helioviewer\EventsApi\Events\Processors\WSA\CoronalHoleProcessor as WsaCoronalHoleProcessor;
 use Helioviewer\EventsApi\Events\Processors\WSA\FootpointProcessor as WsaFootpointProcessor;
 use Helioviewer\EventsApi\Utils\CachedHttpClient;
-use Helioviewer\EventsApi\Events\ViewsAndLinks\DONKI\GifCollector as DonkiGifCollector;
 use Helioviewer\EventsApi\Coordinator\HPC\HPCResolver;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Psr\SimpleCache\CacheInterface;
@@ -233,19 +232,7 @@ class Collector
         // === PROCESSORS ===
         // DONKI processors don't need coordinate resolution (coordinates in raw data)
         $collector->addProcessor(new DonkiFlareProcessor($logger, $sentryForProcessors));
-        $collector->addProcessor(new DonkiCmeProcessor(
-            $logger,
-            $sentryForProcessors,
-            // Short timeouts: the same lookup also runs inside API requests
-            new DonkiGifCollector(
-                new CachedHttpClient(
-                    new GuzzleClient(['connect_timeout' => 2.0, 'timeout' => 5.0, 'headers' => ['Accept' => 'application/json']]),
-                    $cache, 120, 'donki_gif_collector_http:', $logger
-                ),
-                $logger,
-                $sentryForProcessors
-            )
-        ));
+        $collector->addProcessor(new DonkiCmeProcessor($logger, $sentryForProcessors));
 
         // Flare Scoreboard: positions from the active region (HEK records, JSOC as the
         // fallback), else CCMC's own position, flagged. Subclasses first, base last.

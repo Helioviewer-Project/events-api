@@ -10,7 +10,6 @@ use Helioviewer\EventsApi\Events\Sources\JsonSource;
 use Helioviewer\EventsApi\Events\Sources\SourceInterface;
 use Helioviewer\EventsApi\Exception\CoordinateResolutionException;
 use Helioviewer\EventsApi\Sentry\ClientInterface as SentryClientInterface;
-use Helioviewer\EventsApi\Events\ViewsAndLinks\DONKI\GifCollector as DonkiGifCollector;
 use Helioviewer\EventsApi\Utils\StonyhurstLocation;
 use Psr\Log\LoggerInterface;
 
@@ -48,14 +47,6 @@ use Psr\Log\LoggerInterface;
  */
 class DonkiCmeProcessor extends BaseProcessor
 {
-    public function __construct(
-        ?LoggerInterface $logger = null,
-        ?SentryClientInterface $sentry = null,
-        private ?DonkiGifCollector $donkiGifCollector = null
-    ) {
-        parent::__construct($logger, $sentry);
-    }
-
     /**
      * The multi-line label, kept to event-interface's DonkiCme rules: the most
      * accurate analysis' type, half angle and speed (else the start date), plus
@@ -313,9 +304,6 @@ class DonkiCmeProcessor extends BaseProcessor
         $coordinates = $this->extractCoordinates($rawRecord);
         
         $startTime = (new \DateTimeImmutable($rawRecord['startTime']))->getTimestamp();
-
-        // Read and keep the model-run images now, so the first request is not the one paying for it
-        $this->donkiGifCollector?->warm($rawRecord);
 
         // Default values
         $endTime = $startTime + 86400; // Default end time is one day after start
