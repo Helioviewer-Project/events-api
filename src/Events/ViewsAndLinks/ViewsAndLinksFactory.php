@@ -6,7 +6,6 @@ namespace Helioviewer\EventsApi\Events\ViewsAndLinks;
 
 use Helioviewer\EventsApi\Events\ViewsAndLinks\DONKI\CmeViews as DonkiCmeViews;
 use Helioviewer\EventsApi\Events\ViewsAndLinks\DONKI\FlareViews as DonkiFlareViews;
-use Helioviewer\EventsApi\Events\ViewsAndLinks\DONKI\GifCollector as DonkiGifCollector;
 use Helioviewer\EventsApi\Events\Event;
 use Helioviewer\EventsApi\Sentry\ClientInterface as SentryClientInterface;
 use Psr\Log\LoggerInterface;
@@ -25,12 +24,11 @@ class ViewsAndLinksFactory
 
     public function __construct(
         private LoggerInterface $logger,
-        private SentryClientInterface $sentry,
-        ?DonkiGifCollector $donkiGifCollector = null
+        private SentryClientInterface $sentry
     ) {
         $wsa = new WsaViews();
         $this->builders = [
-            'CCMC>>DONKI>>CME'              => new DonkiCmeViews($donkiGifCollector),
+            'CCMC>>DONKI>>CME'              => new DonkiCmeViews(),
             'CCMC>>DONKI>>Solar Flares'     => new DonkiFlareViews(),
             'CCMC>>Solar Flare Predictions' => new FlarePredictionViews(),
             'WSA>>Coronal Hole'             => $wsa,
