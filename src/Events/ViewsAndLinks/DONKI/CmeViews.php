@@ -11,8 +11,8 @@ use HelioviewerEventInterface\Util\Subarray;
 
 /**
  * CCMC DONKI CMEs: a CME tab, then an Analysis tab per analysis followed by a
- * Model tab per model run, with the run's gifs from GifCollector, named by
- * their CCMC group ("Inner Planets: tim-den", "Timelines: Mars"). Same tabs as
+ * Model tab per model run, with the run's gifs from its simulationOutputLinks
+ * in DONKI-API /get/CME ("Inner Planets: tim-den", "Timelines: Mars"). Same tabs as
  * event-interface's DonkiCme, which scraped the gifs off DONKI's run pages.
  * A CME with no usable location has no tabs, only its DONKI link.
  *
@@ -21,10 +21,6 @@ use HelioviewerEventInterface\Util\Subarray;
  */
 class CmeViews implements ViewBuilderInterface
 {
-    public function __construct(private ?GifCollector $gifCollector = null)
-    {
-    }
-
     public function views(array $raw, array $event): array
     {
         $location = $this->location($raw);
@@ -119,34 +115,36 @@ class CmeViews implements ViewBuilderInterface
             $content[$impact['location'] . ' Glancing Blow'] = $impact['isGlancingBlow'];
         }
 
-        return $content + $this->gifFields($this->gifCollector?->forRun($model['link'] ?? null) ?? []);
+        return $content + $this->gifFields($model['simulationOutputLinks'] ?? []);
     }
 
     /**
-     * Field name => URL for each gif: its CCMC group and the part of the file
-     * name that tells it apart, e.g. "Inner Planets: tim-den-Stereo_A" for
-     * …_anim.tim-den-Stereo_A.gif, "Timelines: Mars" for
+     * Field name => URL for each gif: its group (CCMC's website groups the
+     * animations as "Inner Planets" and the timelines as "Timelines") and the
+     * part of the file name that tells it apart, e.g. "Inner Planets:
+     * tim-den-Stereo_A" for …_anim.tim-den-Stereo_A.gif, "Timelines: Mars" for
      * …_ENLIL_CONE_Mars_timeline.gif ("Earth" when no target is named). The
      * file name itself when a gif fits neither shape or its name is taken.
      *
-     * @param list<array{name: string, url: string}> $gifs
+     * @param list<string> $urls
      */
-    private function gifFields(array $gifs): array
+    private function gifFields(array $urls): array
     {
         $fields = [];
-        foreach ($gifs as $gif) {
-            parse_str((string) parse_url($gif['url'], PHP_URL_QUERY), $query);
-            $file = $query['filename'] ?? basename((string) parse_url($gif['url'], PHP_URL_PATH));
-
-            $short = null;
-            if (preg_match('/_anim\.(.+)\.gif$/', $file, $m)) {
-                $short = $m[1];
-            } elseif (preg_match('/_ENLIL_CONE_(?:(.+)_)?timeline\.gif$/', $file, $m)) {
-                $short = ($m[1] ?? '') === '' ? 'Earth' : $m[1];
+        foreach ($urls as $url) {
+            if (!is_string($url)) {
+                continue;
             }
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            $file = $query['filename'] ?? basename((string) parse_url($url, PHP_URL_PATH));
 
-            $field = ($gif['name'] !== '' && $short !== null) ? "{$gif['name']}: {$short}" : $file;
-            $fields[isset($fields[$field]) ? $file : $field] = $gif['url'];
+            $field = $file;
+            if (preg_match('/_anim\.(.+)\.gif$/', $file, $m)) {
+                $field = "Inner Planets: {$m[1]}";
+            } elseif (preg_match('/_ENLIL_CONE_(?:(.+)_)?timeline\.gif$/', $file, $m)) {
+                $field = 'Timelines: ' . (($m[1] ?? '') === '' ? 'Earth' : $m[1]);
+            }
+            $fields[isset($fields[$field]) ? $file : $field] = $url;
         }
 
         return $fields;
