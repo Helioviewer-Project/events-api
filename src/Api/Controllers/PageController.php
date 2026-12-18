@@ -1605,8 +1605,14 @@ HTML;
             return event.type === 'FP' ? 'Flare' : (EVENT_TYPES[event.type] || category(event));
         }
         // The label, linked to the event's JSON; predictions drop the "AR 13664 | " prefix
+        // Labels are written for HTML (DONKI CMEs carry "&deg;"): decode, then escape as text
+        function decodeEntities(text) {
+            const area = document.createElement('textarea');
+            area.innerHTML = text;
+            return area.value;
+        }
         function eventCell(event) {
-            let label = (event.short_label || event.label || '').trim();
+            let label = decodeEntities(event.short_label || event.label || '').trim();
             if (event.is_prediction) {
                 label = label.replace(/^[^|]*\|\s*/, '');
             }
