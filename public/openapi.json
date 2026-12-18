@@ -571,6 +571,37 @@
           }
         }
       }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Health check",
+        "description": "Health check: 200 when the database, stored source files, Redis, the coordinator and collection (an event updated in the last 6 hours) all pass, 500 when any fails. A failed check reports only its name, not the cause.",
+        "responses": {
+          "200": {
+            "description": "Every check passed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "At least one check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -704,6 +735,53 @@
         "properties": {
           "error": {
             "type": "string"
+          }
+        }
+      },
+      "HealthCheck": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "ms": {
+            "type": "number"
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "fail"
+            ]
+          },
+          "time": {
+            "type": "string",
+            "example": "2026-12-18 18:42:38"
+          },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "database": {
+                "$ref": "#/components/schemas/HealthCheck"
+              },
+              "storage": {
+                "$ref": "#/components/schemas/HealthCheck"
+              },
+              "cache": {
+                "$ref": "#/components/schemas/HealthCheck"
+              },
+              "collection": {
+                "$ref": "#/components/schemas/HealthCheck"
+              },
+              "coordinator": {
+                "$ref": "#/components/schemas/HealthCheck"
+              }
+            }
           }
         }
       }

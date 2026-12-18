@@ -272,6 +272,7 @@ $distributionRepository = new DistributionPostgres($redisCache, $logger);
 \Helioviewer\EventsApi\Utils\Container::setServices([
     // Core services
     'cache' => $redisCache,
+    'coordinator' => $failoverCoordinator,
     'coordinateRotator' => $coordinateRotator,
     'hpcResolver' => $hpcResolver,
     'jsonStorage' => $jsonStorage,
