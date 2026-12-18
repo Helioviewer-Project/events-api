@@ -756,6 +756,7 @@ data = response.<span class="fn">json</span>()</code></pre>
                 <tr><th>Path</th><th>Description</th></tr>
                 <tr><td><a href="/stats"><code>/stats</code></a></td><td>Statistics dashboard</td></tr>
                 <tr><td><a href="/active-regions"><code>/active-regions</code></a></td><td>Active regions search tool</td></tr>
+                <tr><td><a href="/health"><code>/health</code></a></td><td>Health check: 200 when the database, stored source files, Redis, the coordinator and collection (an event updated in the last 6 hours) all pass, 500 when any fails; <code>checks</code> lists each check with <code>ok</code> and its time in ms</td></tr>
                 <tr><td><a href="/api-docs"><code>/api-docs</code></a></td><td>OpenAPI reference with Swagger UI (<a href="/openapi.json">openapi.json</a>)</td></tr>
             </table>
 

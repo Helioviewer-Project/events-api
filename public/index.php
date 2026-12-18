@@ -15,6 +15,7 @@ use Helioviewer\EventsApi\Api\Controllers\StatsController;
 use Helioviewer\EventsApi\Api\Controllers\PageController;
 use Helioviewer\EventsApi\Api\Controllers\HelioviewerController;
 use Helioviewer\EventsApi\Api\Controllers\FailuresController;
+use Helioviewer\EventsApi\Api\Controllers\HealthController;
 
 // Create Slim app
 $app = AppFactory::create();
@@ -74,6 +75,7 @@ $statsController = new StatsController($container);
 $pageController = new PageController($container);
 $helioviewerController = new HelioviewerController($container);
 $failuresController = new FailuresController($container);
+$healthController = new HealthController($container);
 
 // ===========================
 // Helioviewer Routes (Legacy format for Helioviewer.org)
@@ -122,6 +124,9 @@ $app->get('/active-regions', [$pageController, 'predictionsPage']);
 $app->get('/plan', [$pageController, 'planPage']);
 
 $app->get('/exceptions', [$failuresController, 'page']);
+
+// Health check: 200 when every check passes, 500 when any fails
+$app->get('/health', [$healthController, 'check']);
 
 $app->get('/api-docs', [$pageController, 'openApiPage']);
 
