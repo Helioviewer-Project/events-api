@@ -511,7 +511,7 @@ source_data = response.<span class="fn">json</span>()</code></pre>
                     <span class="endpoint-desc">All regions</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get all active regions across all organizations.</p>
+                    <p>Get all active regions across all organizations. <code>event_count</code> is every linked event; <code>observed_count</code> and <code>prediction_count</code> split it into observed events (HEK, DONKI, RHESSI) and predictions (Solar Flare Predictions).</p>
                     <pre><code><span class="kw">import</span> requests
 
 response = requests.<span class="fn">get</span>(
@@ -525,7 +525,9 @@ regions = data[<span class="str">"regions"</span>]</code></pre>
     "id": 5783,
     "organization": "NOAA",
     "external_id": "14548",
-    "event_count": 7,
+    "event_count": 988,
+    "observed_count": 21,
+    "prediction_count": 967,
     "first_seen": "2026-10-14 16:55:03",
     "last_updated": "2026-10-14 16:55:03",
     "latest_event_start": "2026-10-14 00:00:00"

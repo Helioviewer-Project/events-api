@@ -167,6 +167,8 @@ class Postgres implements RepositoryInterface
         return Region::query()
             ->select('regions.*')
             ->selectRaw('COUNT(event_regions.event_id) AS event_count, MAX(events.start) AS latest_event_start')
+            ->selectRaw('COUNT(events.id) FILTER (WHERE events.issue_time IS NULL) AS observed_count')
+            ->selectRaw('COUNT(events.id) FILTER (WHERE events.issue_time IS NOT NULL) AS prediction_count')
             ->leftJoin('event_regions', 'regions.id', '=', 'event_regions.region_id')
             ->leftJoin('events', 'event_regions.event_id', '=', 'events.id')
             ->groupBy('regions.id')

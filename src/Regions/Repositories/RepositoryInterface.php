@@ -94,10 +94,11 @@ interface RepositoryInterface
     public function deleteOrphaned(): int;
 
     /**
-     * Every region with its event count and the start of its latest event,
+     * Every region with its event count, split into observed events and
+     * predictions (issue_time set), and the start of its latest event,
      * ordered by organization then external id.
      *
-     * @return Collection<int, Region> Each carries `event_count` and `latest_event_start`
+     * @return Collection<int, Region> Each carries `event_count`, `observed_count`, `prediction_count` and `latest_event_start`
      */
     public function getAllWithEventStats(): Collection;
 

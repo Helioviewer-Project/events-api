@@ -481,7 +481,7 @@ Example response (CCMC FlareScoreboard source):
 
 #### GET `/api/v1/regions`
 
-Get all active regions across all organizations.
+Get all active regions across all organizations. `event_count` is every linked event; `observed_count` and `prediction_count` split it into observed events (HEK, DONKI, RHESSI) and predictions (Solar Flare Predictions).
 
 ```python
 import requests
@@ -501,7 +501,9 @@ Example response:
       "id": 5783,
       "organization": "NOAA",
       "external_id": "14548",
-      "event_count": 7,
+      "event_count": 988,
+      "observed_count": 21,
+      "prediction_count": 967,
       "first_seen": "2026-10-14 16:55:03",
       "last_updated": "2026-10-14 16:55:03",
       "latest_event_start": "2026-10-14 00:00:00"

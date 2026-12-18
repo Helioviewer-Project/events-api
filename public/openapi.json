@@ -190,17 +190,61 @@
         "tags": [
           "regions"
         ],
-        "summary": "All linked active regions (NOAA, HARP) with event counts",
+        "summary": "All linked active regions (NOAA, HARP) with event counts, split into observed events and predictions",
         "responses": {
           "200": {
             "description": "Regions",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": true
+                  "type": "object",
+                  "properties": {
+                    "regions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "organization": {
+                            "type": "string",
+                            "enum": [
+                              "NOAA",
+                              "HARP"
+                            ]
+                          },
+                          "external_id": {
+                            "type": "string"
+                          },
+                          "event_count": {
+                            "type": "integer",
+                            "description": "Every event linked to the region"
+                          },
+                          "observed_count": {
+                            "type": "integer",
+                            "description": "Linked observed events (no issue_time)"
+                          },
+                          "prediction_count": {
+                            "type": "integer",
+                            "description": "Linked predictions (issue_time set)"
+                          },
+                          "first_seen": {
+                            "type": "string"
+                          },
+                          "last_updated": {
+                            "type": "string"
+                          },
+                          "latest_event_start": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "total_count": {
+                      "type": "integer"
+                    }
                   }
                 }
               }

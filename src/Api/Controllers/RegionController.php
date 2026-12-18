@@ -20,6 +20,8 @@ class RegionController extends Controller
                 'organization' => $region->organization,
                 'external_id' => $region->external_id,
                 'event_count' => (int) $region->event_count,
+                'observed_count' => (int) $region->observed_count,
+                'prediction_count' => (int) $region->prediction_count,
                 'first_seen' => $region->created_at?->format('Y-m-d H:i:s'),
                 'last_updated' => $region->updated_at?->format('Y-m-d H:i:s'),
                 'latest_event_start' => $region->latest_event_start ? date('Y-m-d H:i:s', (int) $region->latest_event_start) : null,
