@@ -448,6 +448,7 @@ event = response.<span class="fn">json</span>()</code></pre>
   "end": "2025-06-03 12:00:00",
   "coordinate_time": "2025-06-03 00:00:00",
   "issue_time": "2025-06-03 00:00:00",
+  "is_prediction": true,
   "hv_hpc_x": 37,
   "hv_hpc_y": -14,
   "label": "ASSA | AR 14099\nC: 26%\nM: 6%\nX: 1%",
@@ -540,7 +541,7 @@ regions = data[<span class="str">"regions"</span>]</code></pre>
                     <span class="endpoint-desc">Events for a region</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get events associated with a specific active region.</p>
+                    <p>Get events associated with a specific active region. Each event's <code>is_prediction</code> tells forecasts (Solar Flare Predictions) apart from observed events (HEK, DONKI, RHESSI).</p>
                     <table class="param-table">
                         <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
                         <tr><td><code>organization</code></td><td>path</td><td>Region organization: NOAA or HARP</td></tr>
@@ -566,6 +567,8 @@ events = data[<span class="str">"events"</span>]</code></pre>
     "path": "CCMC&gt;&gt;Solar Flare Predictions&gt;&gt;DAFFS",
     "start": "2025-08-31 23:54:00",
     "end": "2025-09-01 23:54:00",
+    "issue_time": "2025-08-29 23:54:00",
+    "is_prediction": true,
     "hv_hpc_x": 78,
     "hv_hpc_y": -9,
     "label": "DAFFS | AR 14188\nC+: 0.3%\nM+: 0.03%\nX: 0.06%",

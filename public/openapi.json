@@ -670,6 +670,10 @@
             "nullable": true,
             "description": "When the forecast was issued: the model's issue time for Solar Flare Predictions, the map's forecast_time for WSA. Null for every other source."
           },
+          "is_prediction": {
+            "type": "boolean",
+            "description": "True for a forecast (Solar Flare Predictions, WSA), false for an observed event. The same as issue_time being set."
+          },
           "coordinate_system": {
             "type": "string",
             "enum": [

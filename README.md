@@ -423,6 +423,7 @@ Example response:
   "end": "2025-06-03 12:00:00",
   "coordinate_time": "2025-06-03 00:00:00",
   "issue_time": "2025-06-03 00:00:00",
+  "is_prediction": true,
   "hv_hpc_x": 37,
   "hv_hpc_y": -14,
   "label": "ASSA | AR 14099\nC: 26%\nM: 6%\nX: 1%",
@@ -512,7 +513,7 @@ Example response:
 
 #### GET `/api/v1/regions/{organization}/{external_id}`
 
-Get events associated with a specific active region.
+Get events associated with a specific active region. Each event's `is_prediction` tells forecasts (Solar Flare Predictions) apart from observed events (HEK, DONKI, RHESSI).
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -544,6 +545,8 @@ Example response:
       "path": "CCMC>>Solar Flare Predictions>>DAFFS",
       "start": "2025-08-31 23:54:00",
       "end": "2025-09-01 23:54:00",
+      "issue_time": "2025-08-29 23:54:00",
+      "is_prediction": true,
       "hv_hpc_x": 78,
       "hv_hpc_y": -9,
       "label": "DAFFS | AR 14188\nC+: 0.3%\nM+: 0.03%\nX: 0.06%",
