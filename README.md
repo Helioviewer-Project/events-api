@@ -569,7 +569,7 @@ Example response:
 | `GET /` | Home page with API documentation |
 | `GET /stats` | Statistics dashboard |
 | `GET /health` | Health check: 200 when the database, stored source files, Redis, the coordinator and collection (an event updated in the last 6 hours) all pass, 500 when any fails. JSON: `status` (`ok`/`fail`) and `checks`, each with `ok` and `ms` |
-| `GET /active-regions` | Active regions search tool |
+| `GET /active-regions` | Active regions search tool: a region's observed events and predictions. `?organization=NOAA&region=13664` opens with that search run; add `&show=observed`, `&show=predicted` or a type or model name (`&show=ASSA`) to select that pill |
 
 ## Architecture
 
