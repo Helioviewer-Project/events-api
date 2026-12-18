@@ -512,7 +512,7 @@ source_data = response.<span class="fn">json</span>()</code></pre>
                     <span class="endpoint-desc">All regions</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get all active regions across all organizations. <code>event_count</code> is every linked event; <code>observed_count</code> and <code>prediction_count</code> split it into observed events (HEK, DONKI, RHESSI) and predictions (Solar Flare Predictions).</p>
+                    <p>Get all active regions across all organizations. <code>event_count</code> is every linked event; <code>observed_count</code> and <code>prediction_count</code> split it into observed events (HEK, DONKI, RHESSI) and predictions (Solar Flare Predictions). Cached for 10 minutes.</p>
                     <pre><code><span class="kw">import</span> requests
 
 response = requests.<span class="fn">get</span>(
@@ -544,7 +544,7 @@ regions = data[<span class="str">"regions"</span>]</code></pre>
                     <span class="endpoint-desc">Events for a region</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get events associated with a specific active region. Each event's <code>is_prediction</code> tells forecasts (Solar Flare Predictions) apart from observed events (HEK, DONKI, RHESSI).</p>
+                    <p>Get events associated with a specific active region. Each event's <code>is_prediction</code> tells forecasts (Solar Flare Predictions) apart from observed events (HEK, DONKI, RHESSI); <code>region</code> counts both (<code>observed_count</code>, <code>prediction_count</code>). Cached for 10 minutes.</p>
                     <table class="param-table">
                         <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
                         <tr><td><code>organization</code></td><td>path</td><td>Region organization: NOAA or HARP</td></tr>
@@ -563,7 +563,9 @@ events = data[<span class="str">"events"</span>]</code></pre>
   "region": {
     "organization": "NOAA",
     "external_id": "14188",
-    "event_count": 100
+    "event_count": 718,
+    "observed_count": 91,
+    "prediction_count": 627
   },
   "events": [{
     "url": "https://events.helioviewer.org/api/v1/events/019981d6-c0db-...",

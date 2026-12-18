@@ -250,7 +250,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Cached for 10 minutes."
       }
     },
     "/api/v1/regions/{organization}/{external_id}": {
@@ -289,7 +290,41 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "additionalProperties": true
+                  "properties": {
+                    "region": {
+                      "type": "object",
+                      "properties": {
+                        "organization": {
+                          "type": "string",
+                          "enum": [
+                            "NOAA",
+                            "HARP"
+                          ]
+                        },
+                        "external_id": {
+                          "type": "string"
+                        },
+                        "event_count": {
+                          "type": "integer",
+                          "description": "Events returned"
+                        },
+                        "observed_count": {
+                          "type": "integer",
+                          "description": "Observed events among them (is_prediction false)"
+                        },
+                        "prediction_count": {
+                          "type": "integer",
+                          "description": "Predictions among them (is_prediction true)"
+                        }
+                      }
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Event"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -297,7 +332,8 @@
           "404": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Cached for 10 minutes."
       }
     },
     "/api/v1/stats": {
