@@ -1446,8 +1446,16 @@ HTML;
         document.getElementById('searchForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            const organization = document.querySelector('input[name="organization"]:checked').value;
-            const regionId = document.getElementById('region_id').value;
+            let organization = document.querySelector('input[name="organization"]:checked').value;
+            let regionId = document.getElementById('region_id').value;
+            // A picked suggestion reads "NOAA 13664 · 470 observed · 884 predicted"
+            const named = regionId.trim().match(/^(NOAA|HARP)\s+(\S+)/i);
+            if (named) {
+                organization = named[1].toUpperCase();
+                regionId = named[2];
+                document.querySelector(`input[name="organization"][value="\${organization}"]`).closest('.radio-item').click();
+                document.getElementById('region_id').value = regionId;
+            }
             const resultsDiv = document.getElementById('results');
             document.getElementById('region_options').innerHTML = '';
 
@@ -1803,7 +1811,7 @@ HTML;
                 .sort((a, b) => b.event_count - a.event_count)
                 .slice(0, 15) : [];
             document.getElementById('region_options').innerHTML = matches.map(r =>
-                `<option value="\${esc(r.external_id)}" label="\${esc(r.organization)} \${esc(r.external_id)} · \${r.observed_count} observed · \${r.prediction_count} predicted"></option>`
+                `<option value="\${esc(r.organization)} \${esc(r.external_id)} · \${r.observed_count} observed · \${r.prediction_count} predicted"></option>`
             ).join('');
         }
         // Picking a suggestion searches at once (Chrome sends a plain Event, Firefox insertReplacementText)
