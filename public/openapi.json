@@ -503,7 +503,7 @@
         }
       }
     },
-    "/helioviewer/distributions/size/{size}/from/{from}/to/{to}": {
+    "/helioviewer/distributions/binsize/{binsize}/from/{from}/to/{to}": {
       "post": {
         "tags": [
           "helioviewer"
@@ -511,40 +511,41 @@
         "summary": "Event counts per time bucket",
         "parameters": [
           {
-            "name": "size",
+            "name": "binsize",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "enum": [
                 "30m",
-                "h",
-                "D",
-                "W",
-                "M",
-                "Y"
+                "1h",
+                "1d",
+                "1W",
+                "1M",
+                "1y"
               ]
-            }
+            },
+            "description": "Bin size: 30 minutes, hour, day, week (`1W`), month (`1M`), year."
           },
           {
             "name": "from",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Unix seconds (10 digits).",
-            "example": 1789603200
+            "description": "Start time, UTC: ISO 8601 (`2025-03-15T00:00:00Z`, with or without Z/ms/offset), space-separated, Unix seconds, or anything PHP strtotime accepts.",
+            "example": "2025-03-15T00:00:00Z"
           },
           {
             "name": "to",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "integer"
+              "type": "string"
             },
-            "description": "Unix seconds (10 digits), greater than `from`.",
-            "example": 1789689600
+            "description": "End time, UTC, in the same formats; later than `from`.",
+            "example": "2025-03-18T00:00:00Z"
           }
         ],
         "requestBody": {
@@ -581,7 +582,8 @@
           "500": {
             "$ref": "#/components/responses/Error"
           }
-        }
+        },
+        "description": "Times in the response (`from`, `to`, `buckets[].start`) are UTC strings."
       }
     },
     "/helioviewer/events/frames_with_selections": {

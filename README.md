@@ -229,22 +229,22 @@ Example response:
 }
 ```
 
-#### POST `/helioviewer/distributions/size/{size}/from/{from}/to/{to}`
+#### POST `/helioviewer/distributions/binsize/{binsize}/from/{from}/to/{to}`
 
-Get event count distributions aggregated into time buckets.
+Get event count distributions aggregated into time buckets. Times in the response are UTC strings (`2025-03-15T00:00:00Z`).
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `size` | path | Bucket size: `30m`, `h`, `D`, `W`, `M`, `Y` |
-| `from` | path | Start time (Unix timestamp) |
-| `to` | path | End time (Unix timestamp) |
+| `binsize` | path | Bin size: `30m`, `1h`, `1d`, `1W` (week), `1M` (month), `1y` |
+| `from` | path | Start time, UTC (any supported timestamp format) |
+| `to` | path | End time, UTC (any supported timestamp format) |
 | `paths` | body (JSON) | Array of event path prefixes |
 
 ```python
 import requests
 
 response = requests.post(
-    "https://events.helioviewer.org/helioviewer/distributions/size/D/from/1741996800/to/1742256000",
+    "https://events.helioviewer.org/helioviewer/distributions/binsize/1d/from/2025-03-15T00:00:00Z/to/2025-03-18T00:00:00Z",
     json={"paths": ["HEK>>Flare", "CCMC>>DONKI>>CME"]}
 )
 data = response.json()
@@ -254,15 +254,15 @@ Example response:
 ```json
 {
   "paths": ["HEK>>Flare", "CCMC>>DONKI>>CME"],
-  "size": "D",
-  "from": 1741996800,
-  "to": 1742256000,
+  "binsize": "1d",
+  "from": "2025-03-15T00:00:00Z",
+  "to": "2025-03-18T00:00:00Z",
   "event_types": ["CE", "FL"],
   "buckets": [
-    {"start": 1741996800, "counts": {"CE": 9, "FL": 33}},
-    {"start": 1742083200, "counts": {"CE": 13, "FL": 73}},
-    {"start": 1742169600, "counts": {"CE": 16, "FL": 79}},
-    {"start": 1742256000, "counts": {"CE": 16, "FL": 49}}
+    {"start": "2025-03-15T00:00:00Z", "counts": {"CE": 9, "FL": 33}},
+    {"start": "2025-03-16T00:00:00Z", "counts": {"CE": 13, "FL": 73}},
+    {"start": "2025-03-17T00:00:00Z", "counts": {"CE": 16, "FL": 79}},
+    {"start": "2025-03-18T00:00:00Z", "counts": {"CE": 16, "FL": 49}}
   ]
 }
 ```

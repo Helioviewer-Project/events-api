@@ -12,6 +12,12 @@ use Helioviewer\EventsApi\Events\Sources\JsonSource;
 class HelioviewerController extends Controller
 {
     /**
+     * Bin sizes accepted in the URL, mapped to the bucket sizes stored in the
+     * distributions table.
+     */
+    private const BIN_SIZES = ['30m' => '30m', '1h' => 'h', '1d' => 'D', '1W' => 'W', '1M' => 'M', '1y' => 'Y'];
+
+    /**
      * Get events by observation (Legacy format for Helioviewer.org).
      *
      * Not implemented for WSA: the legacy tree stops at three path levels and
@@ -302,43 +308,34 @@ class HelioviewerController extends Controller
     /**
      * Get event distribution (aggregated counts by time buckets) for multiple paths.
      *
-     * Route: POST /helioviewer/distributions/size/{size}/from/{from}/to/{to}
+     * Route: POST /helioviewer/distributions/binsize/{binsize}/from/{from}/to/{to}
      * Body: { "paths": ["HEK>>Flare", "CCMC>>DONKI>>CME"] }
      *
-     * Returns counts grouped by legacy_event_type (FL, CE, AR, etc.) per bucket.
+     * from and to take any supported timestamp format (UTC); times in the
+     * response are UTC strings (Y-m-d\TH:i:s\Z). Returns counts grouped by
+     * legacy_event_type (FL, CE, AR, etc.) per bucket.
      *
      * @param Request  $request  PSR-7 request
      * @param Response $response PSR-7 response
-     * @param array    $args     Route arguments: size, from, to
+     * @param array    $args     Route arguments: binsize, from, to
      *
      * @return Response JSON response with distribution buckets per legacy_event_type
      */
     public function getDistribution(Request $request, Response $response, array $args): Response
     {
-        $size = $args['size'];
-        $from = $args['from'];
-        $to = $args['to'];
+        $binSize = $args['binsize'];
+        if (!isset(self::BIN_SIZES[$binSize])) {
+            return $this->error($response, 'Invalid binsize. Must be one of: ' . implode(', ', array_keys(self::BIN_SIZES)), 400);
+        }
+        $size = self::BIN_SIZES[$binSize];
 
-        // Validate bucket size
-        $validSizes = ['30m', 'h', 'D', 'W', 'M', 'Y'];
-        if (!in_array($size, $validSizes)) {
-            return $this->error($response, 'Invalid size. Must be one of: ' . implode(', ', $validSizes), 400);
+        try {
+            $from = TimestampParser::parseTimestamp($args['from']);
+            $to = TimestampParser::parseTimestamp($args['to']);
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($response, 'Invalid timestamp or date format: ' . $e->getMessage(), 400);
         }
 
-        // Validate timestamps are numeric
-        if (!is_numeric($from) || !is_numeric($to)) {
-            return $this->error($response, 'from and to must be Unix timestamps in seconds', 400);
-        }
-
-        $from = (int) $from;
-        $to = (int) $to;
-
-        // Check for milliseconds (13 digits instead of 10)
-        if ($from > 10000000000 || $to > 10000000000) {
-            return $this->error($response, 'Timestamps appear to be in milliseconds. Please use seconds (10 digits, not 13)', 400);
-        }
-
-        // Validate from < to
         if ($from >= $to) {
             return $this->error($response, 'from must be less than to', 400);
         }
@@ -381,7 +378,7 @@ class HelioviewerController extends Controller
         $eventTypes = [];
         foreach ($distributions as $start => $counts) {
             $buckets[] = [
-                'start' => $start,
+                'start' => gmdate('Y-m-d\TH:i:s\Z', (int) $start),
                 'counts' => $counts,
             ];
             foreach (array_keys($counts) as $type) {
@@ -391,9 +388,9 @@ class HelioviewerController extends Controller
 
         return $this->json($response, [
             'paths' => $paths,
-            'size' => $size,
-            'from' => $from,
-            'to' => $to,
+            'binsize' => $binSize,
+            'from' => gmdate('Y-m-d\TH:i:s\Z', $from),
+            'to' => gmdate('Y-m-d\TH:i:s\Z', $to),
             'event_types' => array_keys($eventTypes),
             'buckets' => $buckets,
         ]);
