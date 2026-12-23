@@ -423,6 +423,7 @@ Example response:
   "end": "2025-06-03 12:00:00",
   "coordinate_time": "2025-06-03 00:00:00",
   "issue_time": "2025-06-03 00:00:00",
+  "is_prediction": true,
   "hv_hpc_x": 37,
   "hv_hpc_y": -14,
   "label": "ASSA | AR 14099\nC: 26%\nM: 6%\nX: 1%",
@@ -480,7 +481,7 @@ Example response (CCMC FlareScoreboard source):
 
 #### GET `/api/v1/regions`
 
-Get all active regions across all organizations.
+Get all active regions across all organizations. `event_count` is every linked event; `observed_count` and `prediction_count` split it into observed events (HEK, DONKI, RHESSI) and predictions (Solar Flare Predictions). Cached for 10 minutes.
 
 ```python
 import requests
@@ -500,7 +501,9 @@ Example response:
       "id": 5783,
       "organization": "NOAA",
       "external_id": "14548",
-      "event_count": 7,
+      "event_count": 988,
+      "observed_count": 21,
+      "prediction_count": 967,
       "first_seen": "2026-10-14 16:55:03",
       "last_updated": "2026-10-14 16:55:03",
       "latest_event_start": "2026-10-14 00:00:00"
@@ -512,7 +515,7 @@ Example response:
 
 #### GET `/api/v1/regions/{organization}/{external_id}`
 
-Get events associated with a specific active region.
+Get events associated with a specific active region. Each event's `is_prediction` tells forecasts (Solar Flare Predictions) apart from observed events (HEK, DONKI, RHESSI); `region` counts both (`observed_count`, `prediction_count`). Cached for 10 minutes.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
@@ -536,7 +539,9 @@ Example response:
   "region": {
     "organization": "NOAA",
     "external_id": "14188",
-    "event_count": 100
+    "event_count": 718,
+    "observed_count": 91,
+    "prediction_count": 627
   },
   "events": [
     {
@@ -544,6 +549,8 @@ Example response:
       "path": "CCMC>>Solar Flare Predictions>>DAFFS",
       "start": "2025-08-31 23:54:00",
       "end": "2025-09-01 23:54:00",
+      "issue_time": "2025-08-29 23:54:00",
+      "is_prediction": true,
       "hv_hpc_x": 78,
       "hv_hpc_y": -9,
       "label": "DAFFS | AR 14188\nC+: 0.3%\nM+: 0.03%\nX: 0.06%",
@@ -564,7 +571,7 @@ Example response:
 | `GET /` | Home page with API documentation |
 | `GET /stats` | Statistics dashboard |
 | `GET /health` | Health check: 200 when the database, stored source files, Redis, the coordinator and collection (an event updated in the last 6 hours) all pass, 500 when any fails. JSON: `status` (`ok`/`fail`) and `checks`, each with `ok` and `ms` |
-| `GET /active-regions` | Active regions search tool |
+| `GET /active-regions` | Active regions search tool: a region's observed events and predictions. `?organization=NOAA&region=13664` opens with that search run; add `&show=observed`, `&show=predicted` or a type or model name (`&show=ASSA`) to select that pill |
 
 ## Architecture
 

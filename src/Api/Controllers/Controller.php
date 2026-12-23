@@ -131,6 +131,8 @@ abstract class Controller
         $eventArray['version']    = $eventArray['legacy_version'] ?? null;
         $eventArray['pin']        = $eventArray['legacy_pin']     ?? null;
 
+        $eventArray['is_prediction'] = $event->isPrediction();
+
         // The raw source record; views and link are built from it on every request
         if ($uuid !== null) {
             $sourceData = $this->jsonStorage->load("/u/apps/data/sources/{$uuid}.json");

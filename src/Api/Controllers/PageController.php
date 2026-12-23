@@ -4,6 +4,7 @@ namespace Helioviewer\EventsApi\Api\Controllers;
 
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
+use Helioviewer\EventsApi\Events\EventTypes;
 
 class PageController extends Controller
 {
@@ -448,6 +449,7 @@ event = response.<span class="fn">json</span>()</code></pre>
   "end": "2025-06-03 12:00:00",
   "coordinate_time": "2025-06-03 00:00:00",
   "issue_time": "2025-06-03 00:00:00",
+  "is_prediction": true,
   "hv_hpc_x": 37,
   "hv_hpc_y": -14,
   "label": "ASSA | AR 14099\nC: 26%\nM: 6%\nX: 1%",
@@ -510,7 +512,7 @@ source_data = response.<span class="fn">json</span>()</code></pre>
                     <span class="endpoint-desc">All regions</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get all active regions across all organizations.</p>
+                    <p>Get all active regions across all organizations. <code>event_count</code> is every linked event; <code>observed_count</code> and <code>prediction_count</code> split it into observed events (HEK, DONKI, RHESSI) and predictions (Solar Flare Predictions). Cached for 10 minutes.</p>
                     <pre><code><span class="kw">import</span> requests
 
 response = requests.<span class="fn">get</span>(
@@ -524,7 +526,9 @@ regions = data[<span class="str">"regions"</span>]</code></pre>
     "id": 5783,
     "organization": "NOAA",
     "external_id": "14548",
-    "event_count": 7,
+    "event_count": 988,
+    "observed_count": 21,
+    "prediction_count": 967,
     "first_seen": "2026-10-14 16:55:03",
     "last_updated": "2026-10-14 16:55:03",
     "latest_event_start": "2026-10-14 00:00:00"
@@ -540,7 +544,7 @@ regions = data[<span class="str">"regions"</span>]</code></pre>
                     <span class="endpoint-desc">Events for a region</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get events associated with a specific active region.</p>
+                    <p>Get events associated with a specific active region. Each event's <code>is_prediction</code> tells forecasts (Solar Flare Predictions) apart from observed events (HEK, DONKI, RHESSI); <code>region</code> counts both (<code>observed_count</code>, <code>prediction_count</code>). Cached for 10 minutes.</p>
                     <table class="param-table">
                         <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
                         <tr><td><code>organization</code></td><td>path</td><td>Region organization: NOAA or HARP</td></tr>
@@ -559,13 +563,17 @@ events = data[<span class="str">"events"</span>]</code></pre>
   "region": {
     "organization": "NOAA",
     "external_id": "14188",
-    "event_count": 100
+    "event_count": 718,
+    "observed_count": 91,
+    "prediction_count": 627
   },
   "events": [{
     "url": "https://events.helioviewer.org/api/v1/events/019981d6-c0db-...",
     "path": "CCMC&gt;&gt;Solar Flare Predictions&gt;&gt;DAFFS",
     "start": "2025-08-31 23:54:00",
     "end": "2025-09-01 23:54:00",
+    "issue_time": "2025-08-29 23:54:00",
+    "is_prediction": true,
     "hv_hpc_x": 78,
     "hv_hpc_y": -9,
     "label": "DAFFS | AR 14188\nC+: 0.3%\nM+: 0.03%\nX: 0.06%",
@@ -755,7 +763,7 @@ data = response.<span class="fn">json</span>()</code></pre>
             <table class="info-table">
                 <tr><th>Path</th><th>Description</th></tr>
                 <tr><td><a href="/stats"><code>/stats</code></a></td><td>Statistics dashboard</td></tr>
-                <tr><td><a href="/active-regions"><code>/active-regions</code></a></td><td>Active regions search tool</td></tr>
+                <tr><td><a href="/active-regions"><code>/active-regions</code></a></td><td>Active regions search tool: a region's observed events and predictions. <a href="/active-regions?organization=NOAA&amp;region=13664"><code>?organization=NOAA&amp;region=13664</code></a> opens with that search run; add <code>&amp;show=observed</code>, <code>&amp;show=predicted</code> or a type or model name (<code>&amp;show=ASSA</code>) to select that pill</td></tr>
                 <tr><td><a href="/health"><code>/health</code></a></td><td>Health check: 200 when the database, stored source files, Redis, the coordinator and collection (an event updated in the last 6 hours) all pass, 500 when any fails; <code>checks</code> lists each check with <code>ok</code> and its time in ms</td></tr>
                 <tr><td><a href="/api-docs"><code>/api-docs</code></a></td><td>OpenAPI reference with Swagger UI (<a href="/openapi.json">openapi.json</a>)</td></tr>
             </table>
@@ -915,6 +923,7 @@ HTML;
      */
     public function predictionsPage(Request $request, Response $response): Response
     {
+        $eventTypes = json_encode((new EventTypes())->names());
         $html = <<<HTML
 <!DOCTYPE html>
 <html>
@@ -996,15 +1005,32 @@ HTML;
         }
         .page-title {
             color: #333;
-            margin-bottom: 30px;
+            margin-bottom: 15px;
         }
         .search-form {
             background: #f8f9fa;
             border-radius: 8px;
-            margin-bottom: 30px;
-        }
-        .form-group {
+            padding: 12px;
             margin-bottom: 20px;
+        }
+        .search-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .search-bar .radio-group {
+            margin-top: 0;
+            gap: 6px;
+        }
+        .search-bar input[type="text"] {
+            flex: 1 1 200px;
+            width: auto;
+            min-width: 0;
+            font-size: 15px;
+        }
+        .search-bar .radio-item {
+            padding: 7px 12px;
         }
         label {
             display: block;
@@ -1082,6 +1108,139 @@ HTML;
             color: #666;
             font-size: 12px;
         }
+        .table-wrap {
+            overflow-x: auto;
+            margin-bottom: 10px;
+        }
+        .events-table {
+            margin-bottom: 0;
+        }
+        .events-table th {
+            padding: 10px 12px;
+            white-space: nowrap;
+        }
+        .events-table td {
+            padding: 8px 12px;
+            vertical-align: top;
+        }
+        .events-table.observed th {
+            border-bottom-color: #27ae60;
+        }
+        .events-table.forecast th {
+            background: #fef5e7;
+            border-bottom-color: #f39c12;
+        }
+        .events-table .nowrap {
+            white-space: nowrap;
+        }
+        .coord-system {
+            display: inline-block;
+            margin-left: 4px;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: #e8eef5;
+            color: #2c3e50;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .position {
+            text-decoration: none;
+            cursor: help;
+        }
+        .badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .badge-observed {
+            background: #d5f5e3;
+            color: #1e8449;
+        }
+        .badge-forecast {
+            background: #fdebd0;
+            color: #b9770e;
+        }
+        .region-summary {
+            color: #555;
+            margin: 5px 0 15px 0;
+        }
+        .chips {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .chip-divider {
+            width: 1px;
+            align-self: stretch;
+            min-height: 24px;
+            background: #ccc;
+            margin: 0 6px;
+        }
+        .chip {
+            background: white;
+            color: #333;
+            border: 2px solid #e0e0e0;
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+        }
+        .chip:hover {
+            background: #fdebd0;
+            border-color: #e67e22;
+        }
+        .chip.active {
+            background: #fad7a0;
+            border-color: #e67e22;
+        }
+        .chip.chip-observed {
+            background: #a9dfbf;
+            color: #145a32;
+            border-color: #27ae60;
+            font-weight: 600;
+        }
+        .chip.chip-observed:hover {
+            background: #82e0aa;
+        }
+        .chip.chip-observed.active {
+            background: #1e8449;
+            color: white;
+            border-color: #145a32;
+        }
+        .chip.chip-forecast {
+            background: #f8c471;
+            color: #6e2c00;
+            border-color: #d68910;
+            font-weight: 600;
+        }
+        .chip.chip-forecast:hover {
+            background: #f5b041;
+        }
+        .chip.chip-forecast.active {
+            background: #ca6f1e;
+            color: white;
+            border-color: #a04000;
+        }
+        .kind-title {
+            font-size: 1.2rem;
+            color: #333;
+            margin: 25px 0 10px 0;
+        }
+        .kind-note {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
         .loading {
             text-align: center;
             color: #666;
@@ -1121,17 +1280,62 @@ HTML;
         tr:hover {
             background: #fff;
         }
-        .number {
-            font-weight: 600;
-            color: #e67e22;
-        }
-        .api-link {
-            color: #3498db;
+        .count-link {
+            color: inherit;
             text-decoration: none;
-            font-size: 12px;
         }
-        .api-link:hover {
+        .count-link:hover {
             text-decoration: underline;
+        }
+        .json-link {
+            color: #95a5a6;
+            font-size: 11px;
+            margin-left: 6px;
+            text-decoration: none;
+        }
+        .json-link:hover {
+            color: #3498db;
+            text-decoration: underline;
+        }
+        @media (max-width: 640px) {
+            body {
+                padding: 10px;
+            }
+            header {
+                padding: 10px;
+                margin-bottom: 15px;
+            }
+            header h1 {
+                font-size: 1.6rem;
+            }
+            .logo {
+                width: 40px;
+                height: 40px;
+            }
+            .nav-buttons {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .nav-button {
+                padding: 8px 12px;
+                font-size: 14px;
+            }
+            .container {
+                padding: 16px;
+            }
+            .search-bar .radio-group {
+                width: 100%;
+            }
+            .search-bar .radio-item {
+                flex: 1;
+                justify-content: center;
+            }
+            table {
+                font-size: 14px;
+            }
+            th, td, .events-table th, .events-table td {
+                padding: 6px 8px;
+            }
         }
         .spinner {
             border: 3px solid #f3f3f3;
@@ -1168,31 +1372,24 @@ HTML;
             <h2 class="page-title">Search Solar Active Regions</h2>
 
         <div class="search-form">
-            <form id="searchForm">
-                <div class="form-group">
-                    <label>Select Organization:</label>
-                    <div class="radio-group">
-                        <div class="radio-item">
-                            <input type="radio" id="org_all" name="organization" value="" checked>
-                            <label for="org_all">All</label>
-                        </div>
-                        <div class="radio-item">
-                            <input type="radio" id="org_noaa" name="organization" value="NOAA">
-                            <label for="org_noaa">NOAA</label>
-                        </div>
-                        <div class="radio-item">
-                            <input type="radio" id="org_harp" name="organization" value="HARP">
-                            <label for="org_harp">HARP</label>
-                        </div>
+            <form id="searchForm" class="search-bar">
+                <div class="radio-group" role="radiogroup" aria-label="Organization">
+                    <div class="radio-item">
+                        <input type="radio" id="org_all" name="organization" value="" checked>
+                        <label for="org_all">All</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="org_noaa" name="organization" value="NOAA">
+                        <label for="org_noaa">NOAA</label>
+                    </div>
+                    <div class="radio-item">
+                        <input type="radio" id="org_harp" name="organization" value="HARP">
+                        <label for="org_harp">HARP</label>
                     </div>
                 </div>
-
-                <div class="form-group">
-                    <label for="region_id">Region ID:</label>
-                    <input type="text" id="region_id" name="region_id" placeholder="Enter region number (e.g., 14188)">
-                </div>
-
-                <button type="submit">Search Solar Events</button>
+                <input type="text" id="region_id" name="region_id" list="region_options" inputmode="numeric" autocomplete="off" aria-label="Region number" placeholder="Region number, e.g. 13664">
+                <datalist id="region_options"></datalist>
+                <button type="submit">Search</button>
             </form>
         </div>
 
@@ -1204,32 +1401,30 @@ HTML;
                 <p>Loading regions...</p>
             </div>
             <div id="tablesContent" style="display: none;">
-                <table>
+                <div class="table-wrap"><table class="events-table">
                     <thead>
                         <tr>
-                            <th>Organization</th>
-                            <th>Region ID</th>
+                            <th>Region</th>
                             <th>Latest Event</th>
-                            <th>Events</th>
-                            <th>API</th>
+                            <th>Observed Events</th>
+                            <th>Predictions</th>
                         </tr>
                     </thead>
                     <tbody id="latestRegionsBody"></tbody>
-                </table>
+                </table></div>
 
                 <h2 class="section-title">Regions by Most Events</h2>
-                <table>
+                <div class="table-wrap"><table class="events-table">
                     <thead>
                         <tr>
-                            <th>Organization</th>
-                            <th>Region ID</th>
+                            <th>Region</th>
                             <th>Latest Event</th>
-                            <th>Events</th>
-                            <th>API</th>
+                            <th>Observed Events</th>
+                            <th>Predictions</th>
                         </tr>
                     </thead>
                     <tbody id="topRegionsBody"></tbody>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
@@ -1253,14 +1448,33 @@ HTML;
         document.getElementById('searchForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
-            const organization = document.querySelector('input[name="organization"]:checked').value;
-            const regionId = document.getElementById('region_id').value;
+            let organization = document.querySelector('input[name="organization"]:checked').value;
+            let regionId = document.getElementById('region_id').value;
+            // A picked suggestion reads "NOAA 13664 · 470 observed · 884 predicted"
+            const named = regionId.trim().match(/^(NOAA|HARP)\s+(\S+)/i);
+            if (named) {
+                organization = named[1].toUpperCase();
+                regionId = named[2];
+                document.querySelector(`input[name="organization"][value="\${organization}"]`).closest('.radio-item').click();
+                document.getElementById('region_id').value = regionId;
+            }
             const resultsDiv = document.getElementById('results');
+            document.getElementById('region_options').innerHTML = '';
 
             if (!regionId.trim()) {
                 resultsDiv.innerHTML = '<div class="error">Please enter a region ID</div>';
                 return;
             }
+
+            const query = new URLSearchParams({ region: regionId.trim() });
+            if (organization) {
+                query.set('organization', organization);
+            }
+            if (pendingShow) {
+                query.set('show', pendingShow);
+            }
+            saveHistory(query);
+            lastSearch = `\${organization}|\${regionId.trim()}`;
 
             resultsDiv.innerHTML = '<div class="loading">Searching...</div>';
 
@@ -1315,79 +1529,201 @@ HTML;
             }
         });
 
+        // ?show= is observed, predicted or a type/model name; each selects that pill
+        const SHOW_FILTERS = { observed: 'kind:observed', predicted: 'kind:forecast' };
+        let pendingShow = null;
+        let lastSearch = null;
+        let replaceNextHistory = false;
+
+        function filterFor(show) {
+            return show ? (SHOW_FILTERS[show] || `cat:\${show}`) : 'all';
+        }
+
+        function showFor(filter) {
+            return Object.keys(SHOW_FILTERS).find(k => SHOW_FILTERS[k] === filter) || (filter.startsWith('cat:') ? filter.slice(4) : null);
+        }
+
+        // Each search or pill is a browser history entry, so Back returns to it
+        function saveHistory(query) {
+            const url = `?\${query}`;
+            if (replaceNextHistory || url === location.search) {
+                history.replaceState(null, '', url);
+            } else {
+                history.pushState(null, '', url);
+            }
+            replaceNextHistory = false;
+        }
+
+        function esc(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+        }
+
+        // API v1 times are UTC strings "YYYY-MM-DD HH:MM:SS"
+        function utc(value) {
+            return value ? `\${String(value).slice(0, 16)} UTC` : 'N/A';
+        }
+
+        // "Flare", "Active Region", "DONKI CME", or the model name for a forecast
+        // Event type code => name (EventTypes::names())
+        const EVENT_TYPES = {$eventTypes};
+
+        function category(event) {
+            const parts = (event.path || '').split('>>');
+            if (event.is_prediction) {
+                return parts[parts.length - 1] || 'Prediction';
+            }
+            return EVENT_TYPES[event.type] || parts[1] || parts[0] || 'Other';
+        }
+
+        // "HEK HMI SHARP", "CCMC DONKI", "RHESSI"
+        // "HEK HMI SHARP", "CCMC DONKI", "CCMC Flare Scoreboard"
+        function sourceName(event) {
+            const parts = (event.path || '').split('>>');
+            switch (parts[0]) {
+                case 'HEK': return `HEK \${parts[2] || ''}`.trim();
+                case 'CCMC': return parts[1] === 'Solar Flare Predictions' ? 'CCMC Flare Scoreboard' : `CCMC \${parts[1] || ''}`.trim();
+                default: return parts[0] || '';
+            }
+        }
+        function hm(value) {
+            return value ? esc(String(value).slice(0, 16)) : '';
+        }
+        function positionCell(event) {
+            const system = {
+                stonyhurst: ['HGS', 'Heliographic Stonyhurst (longitude, latitude in degrees)'],
+                helioprojective: ['HPC', 'Helioprojective Cartesian (x, y in arcseconds from Earth)'],
+                carrington: ['HGC', 'Heliographic Carrington (longitude, latitude in degrees)'],
+            }[event.coordinate_system];
+            const round = v => (typeof v === 'number' ? Math.round(v * 10) / 10 : (v ?? ''));
+            // HEK sends 0,0 (disk centre) for flares it has no location for
+            if (Number(event.hv_hpc_x) === 0 && Number(event.hv_hpc_y) === 0) {
+                return `<span title="No location from source">—</span>`;
+            }
+            const text = `\${round(event.hv_hpc_x)}, \${round(event.hv_hpc_y)}`;
+            return system ? `<abbr class="position" title="\${system[1]}">\${text} <span class="coord-system">\${system[0]}</span></abbr>` : text;
+        }
+        // A flare prediction (FP) is about a flare; EVENT_TYPES names its Helioviewer layer instead
+        function typeName(event) {
+            return event.type === 'FP' ? 'Flare' : (EVENT_TYPES[event.type] || category(event));
+        }
+        // The label, linked to the event's JSON; predictions drop the "AR 13664 | " prefix
+        // Labels are written for HTML (DONKI CMEs carry "&deg;"): decode, then escape as text
+        function decodeEntities(text) {
+            const area = document.createElement('textarea');
+            area.innerHTML = text;
+            return area.value;
+        }
+        function eventCell(event) {
+            let label = decodeEntities(event.short_label || event.label || '').trim();
+            if (event.is_prediction) {
+                label = label.replace(/^[^|]*\|\s*/, '');
+            }
+            return event.url ? `<a href="\${esc(event.url)}" target="_blank">\${esc(label)}</a>` : esc(label);
+        }
+        function eventsTable(events, kind) {
+            const forecast = kind === 'forecast';
+            return `
+                <div class="table-wrap"><table class="events-table \${kind}">
+                    <thead><tr><th>Source</th>\${forecast ? '<th>Model</th>' : ''}<th>Type</th><th>Event (JSON)</th>\${forecast ? '<th>Issued (UTC)</th>' : ''}<th>Start (UTC)</th><th>End (UTC)</th><th>Position</th></tr></thead>
+                    <tbody>\${events.map(e => `
+                        <tr data-cat="\${esc(category(e))}">
+                            <td class="nowrap">\${esc(sourceName(e))}</td>
+                            \${forecast ? `<td class="nowrap">\${esc(category(e))}</td>` : ''}
+                            <td class="nowrap">\${esc(typeName(e))}</td>
+                            <td>\${eventCell(e)}</td>
+                            \${forecast ? `<td class="nowrap">\${hm(e.issue_time)}</td>` : ''}
+                            <td class="nowrap">\${hm(e.start)}</td>
+                            <td class="nowrap">\${hm(e.end)}</td>
+                            <td class="nowrap">\${positionCell(e)}</td>
+                        </tr>`).join('')}
+                    </tbody>
+                </table></div>`;
+        }
+
+        // NOAA's forecasts are SWPC's own, not a model's: left out of this page
+        const HIDDEN_FORECASTS = ['NOAA'];
+
+        function regionBlock(result) {
+            const events = (result.data.events || []).filter(e => !(e.is_prediction && HIDDEN_FORECASTS.includes(category(e))));
+            const regionId = (result.data.region || {}).external_id || '';
+            const observed = events.filter(e => !e.is_prediction).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+            const forecasts = events.filter(e => e.is_prediction)
+                .sort((a, b) => String(a.issue_time).localeCompare(String(b.issue_time)) || category(a).localeCompare(category(b)));
+            const models = [...new Set(forecasts.map(category))];
+
+            const counts = {};
+            events.forEach(e => { counts[category(e)] = (counts[category(e)] ?? 0) + 1; });
+            const observedCategories = [...new Set(observed.map(category))];
+
+            const starts = events.map(e => e.start).filter(Boolean).sort();
+            const chip = (filter, text, kind = '', active = false) => `<button type="button" class="chip\${kind ? ` chip-\${kind}` : ''}\${active ? ' active' : ''}" data-filter="\${esc(filter)}">\${esc(text)}</button>`;
+
+            let html = `
+                <div class="region-block">
+                    <h3>\${esc(result.organization)} \${esc(regionId)}</h3>
+                    <div class="region-summary">\${events.length} entries: <strong>\${observed.length} observed</strong> · <strong>\${forecasts.length} predictions</strong>\${starts.length ? ` · \${utc(starts[0]).slice(0, 10)} to \${utc(starts[starts.length - 1]).slice(0, 10)}` : ''}</div>
+                    <div class="chips">
+                        <div class="chip-row">
+                            \${chip('all', 'All', '', true)}
+                            \${chip('kind:observed', `Observed (\${observed.length})`, 'observed')}
+                            \${chip('kind:forecast', `Predicted (\${forecasts.length})`, 'forecast')}
+                        </div>
+                        <div class="chip-row">
+                            \${observedCategories.map(c => chip(`cat:\${c}`, `\${c} (\${counts[c]})`, 'observed')).join('')}
+                            \${observedCategories.length && forecasts.length ? '<span class="chip-divider"></span>' : ''}
+                            \${models.map(c => chip(`cat:\${c}`, `\${c} (\${counts[c]})`, 'forecast')).join('')}
+                        </div>
+                    </div>`;
+
+            html += `<div class="kind-section" data-kind="observed"><h4 class="kind-title"><span class="badge badge-observed">Observed</span>Observed events (\${observed.length})</h4>`;
+            html += observed.length
+                ? eventsTable(observed, 'observed')
+                : '<div class="kind-note">No observed events are linked to this region.</div>';
+            html += '</div>';
+
+            html += `<div class="kind-section" data-kind="forecast"><h4 class="kind-title"><span class="badge badge-forecast">Prediction</span>Predictions (\${forecasts.length})</h4>`;
+            html += forecasts.length
+                ? `<div class="kind-note">Flare probabilities issued by forecast models for this region, oldest issue first.</div>\${eventsTable(forecasts, 'forecast')}`
+                : '<div class="kind-note">No predictions are linked to this region.</div>';
+            html += '</div></div>';
+
+            return html;
+        }
+
+        function applyFilter(block, filter) {
+            block.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c.dataset.filter === filter));
+            block.querySelectorAll('.kind-section').forEach(section => {
+                const kindMatch = filter === 'all' || filter === `kind:\${section.dataset.kind}` || filter.startsWith('cat:');
+                let visible = 0;
+                section.querySelectorAll('[data-cat]').forEach(el => {
+                    const show = kindMatch && (!filter.startsWith('cat:') || filter === `cat:\${el.dataset.cat}`);
+                    el.style.display = show ? '' : 'none';
+                    visible += show ? 1 : 0;
+                });
+                section.style.display = kindMatch && (visible > 0 || !filter.startsWith('cat:')) ? '' : 'none';
+            });
+        }
+
         function displayResults(results) {
             const resultsDiv = document.getElementById('results');
-            let html = '';
+            resultsDiv.innerHTML = results.map(result => (result.data.events || []).length
+                ? regionBlock(result)
+                : `<h3>\${esc(result.organization)}</h3><div class="result-item">No entries found for this region</div>`
+            ).join('');
 
-            results.forEach(result => {
-                const events = result.data.events || [];
-                const regionInfo = result.data.region || {};
-
-                html += `<h3>\${result.organization} - \${events.length} entries found</h3>`;
-
-                if (events.length === 0) {
-                    html += '<div class="result-item">No entries found for this region</div>';
-                    return;
+            resultsDiv.querySelectorAll('.region-block').forEach(block => {
+                block.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+                    applyFilter(block, c.dataset.filter);
+                    const query = new URLSearchParams(location.search);
+                    const show = showFor(c.dataset.filter);
+                    show ? query.set('show', show) : query.delete('show');
+                    saveHistory(query);
+                }));
+                if (pendingShow && block.querySelector(`.chip[data-filter="\${CSS.escape(filterFor(pendingShow))}"]`)) {
+                    applyFilter(block, filterFor(pendingShow));
                 }
-
-                events.forEach(event => {
-                    // Parse dates - handle both timestamp and string formats
-                    let startDate = 'N/A';
-                    let endDate = 'N/A';
-
-                    if (event.start) {
-                        // Check if it's a timestamp (number) or string
-                        if (typeof event.start === 'number') {
-                            startDate = new Date(event.start * 1000).toLocaleString();
-                        } else {
-                            // Parse string date format "YYYY-MM-DD HH:MM:SS"
-                            startDate = new Date(event.start).toLocaleString();
-                        }
-                    }
-                    if (event.end) {
-                        if (typeof event.end === 'number') {
-                            endDate = new Date(event.end * 1000).toLocaleString();
-                        } else {
-                            endDate = new Date(event.end).toLocaleString();
-                        }
-                    }
-
-                    // Extract event ID from URL if present
-                    let eventId = 'N/A';
-                    if (event.url) {
-                        const matches = event.url.match(/events\/([a-f0-9-]+)/);
-                        if (matches) {
-                            eventId = matches[1];
-                        }
-                    }
-
-                    // Clean up the label to show just the probabilities
-                    let probabilityText = event.short_label || event.label || 'No probabilities';
-                    // Remove leading newline if present
-                    probabilityText = probabilityText.trim();
-
-                    // Determine coordinate system label
-                    let coordLabel = 'Coordinates';
-                    if (event.coordinate_system === 'stonyhurst') {
-                        coordLabel = 'Stonyhurst Coordinates';
-                    } else if (event.coordinate_system === 'helioprojective') {
-                        coordLabel = 'Helioprojective Coordinates';
-                    }
-
-                    html += `
-                        <div class="result-item">
-                            <div class="result-header">\${probabilityText}</div>
-                            <div><strong>Path:</strong> \${event.path || 'Unknown'}</div>
-                            <div><strong>Region:</strong> \${result.organization} \${regionInfo.external_id || 'Unknown'}</div>
-                            <div><strong>Event Period:</strong> \${startDate} - \${endDate}</div>
-                            <div><strong>\${coordLabel}:</strong> (\${event.hv_hpc_x ?? 'N/A'}, \${event.hv_hpc_y ?? 'N/A'})</div>
-                            <div class="result-meta">Event ID: \${event.url ? `<a href="\${event.url}" target="_blank">\${eventId}</a>` : eventId}</div>
-                        </div>
-                    `;
-                });
             });
-
-            resultsDiv.innerHTML = html;
+            pendingShow = null;
         }
 
         // Load region tables on page load
@@ -1409,9 +1745,12 @@ HTML;
                     return true;
                 });
 
-                // Sort by last_updated descending for latest regions
+                regionIndex = regions;
+                updateSuggestions();
+
+                // Most recent event first
                 const latestRegions = [...regions]
-                    .sort((a, b) => new Date(b.last_updated) - new Date(a.last_updated))
+                    .sort((a, b) => new Date(b.latest_event_start) - new Date(a.latest_event_start))
                     .slice(0, 10);
 
                 // Sort by event_count descending for top regions
@@ -1421,20 +1760,33 @@ HTML;
 
                 // Helper function to format date
                 function formatEventDate(dateStr) {
-                    if (!dateStr) return 'N/A';
-                    const date = new Date(dateStr);
-                    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                    return utc(dateStr);
                 }
 
-                // Populate latest regions table (ordered by last_updated)
+                // The name runs the search on this page; JSON opens the API response
+                function regionCell(r) {
+                    const query = new URLSearchParams({ organization: r.organization, region: r.external_id });
+                    return `<a href="?\${query}" class="region-link" data-org="\${esc(r.organization)}" data-region="\${esc(r.external_id)}" title="Show its observed events and predictions">\${esc(r.organization)} \${esc(r.external_id)}</a>`
+                        + ` <a href="/api/v1/regions/\${encodeURIComponent(r.organization)}/\${encodeURIComponent(r.external_id)}" target="_blank" class="json-link">API-JSON</a>`;
+                }
+
+                // A count opens the region's search with the matching pill selected
+                function countCell(r, show, count) {
+                    if (!count) {
+                        return `<td>\${count}</td>`;
+                    }
+                    const query = new URLSearchParams({ organization: r.organization, region: r.external_id, show });
+                    return `<td><a href="?\${query}" class="count-link" data-org="\${esc(r.organization)}" data-region="\${esc(r.external_id)}" data-show="\${show}" title="Show its \${show} events">\${count}</a></td>`;
+                }
+
+                // Populate latest regions table
                 const latestBody = document.getElementById('latestRegionsBody');
                 latestBody.innerHTML = latestRegions.map(r => `
                     <tr>
-                        <td>\${r.organization}</td>
-                        <td>\${r.external_id}</td>
-                        <td>\${formatEventDate(r.latest_event_start)}</td>
-                        <td class="number">\${r.event_count}</td>
-                        <td><a href="/api/v1/regions/\${r.organization}/\${r.external_id}" target="_blank" class="api-link">View JSON</a></td>
+                        <td class="nowrap">\${regionCell(r)}</td>
+                        <td class="nowrap">\${formatEventDate(r.latest_event_start)}</td>
+                        \${countCell(r, 'observed', r.observed_count)}
+                        \${countCell(r, 'predicted', r.prediction_count)}
                     </tr>
                 `).join('');
 
@@ -1442,11 +1794,10 @@ HTML;
                 const topBody = document.getElementById('topRegionsBody');
                 topBody.innerHTML = topRegions.map(r => `
                     <tr>
-                        <td>\${r.organization}</td>
-                        <td>\${r.external_id}</td>
-                        <td>\${formatEventDate(r.latest_event_start)}</td>
-                        <td class="number">\${r.event_count}</td>
-                        <td><a href="/api/v1/regions/\${r.organization}/\${r.external_id}" target="_blank" class="api-link">View JSON</a></td>
+                        <td class="nowrap">\${regionCell(r)}</td>
+                        <td class="nowrap">\${formatEventDate(r.latest_event_start)}</td>
+                        \${countCell(r, 'observed', r.observed_count)}
+                        \${countCell(r, 'predicted', r.prediction_count)}
                     </tr>
                 `).join('');
 
@@ -1458,8 +1809,75 @@ HTML;
             }
         }
 
+        // Up to 15 regions whose number starts with what is typed, busiest first
+        let regionIndex = [];
+        function updateSuggestions() {
+            const typed = document.getElementById('region_id').value.trim();
+            const organization = document.querySelector('input[name="organization"]:checked').value;
+            const matches = typed ? regionIndex
+                .filter(r => (!organization || r.organization === organization) && String(r.external_id).startsWith(typed))
+                .sort((a, b) => b.event_count - a.event_count)
+                .slice(0, 15) : [];
+            document.getElementById('region_options').innerHTML = matches.map(r =>
+                `<option value="\${esc(r.organization)} \${esc(r.external_id)} · \${r.observed_count} observed · \${r.prediction_count} predicted"></option>`
+            ).join('');
+        }
+        // Picking a suggestion searches at once (Chrome sends a plain Event, Firefox insertReplacementText)
+        document.getElementById('region_id').addEventListener('input', e => {
+            const options = document.getElementById('region_options');
+            const picked = !(e instanceof InputEvent) || e.inputType === 'insertReplacementText';
+            if (picked && [...options.options].some(o => o.value === e.target.value)) {
+                options.innerHTML = '';
+                e.target.blur();
+                document.getElementById('searchForm').requestSubmit();
+                return;
+            }
+            updateSuggestions();
+        });
+        document.querySelectorAll('.radio-item').forEach(item => item.addEventListener('click', updateSuggestions));
+
+        function searchRegion(organization, regionId, show = null) {
+            pendingShow = show;
+            const radio = document.querySelector(`input[name="organization"][value="\${organization || ''}"]`) || document.getElementById('org_all');
+            radio.closest('.radio-item').click();
+            document.getElementById('region_id').value = regionId;
+            document.getElementById('searchForm').requestSubmit();
+        }
+
+        document.getElementById('tablesContent').addEventListener('click', e => {
+            const link = e.target.closest('.region-link, .count-link');
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) {
+                return;
+            }
+            e.preventDefault();
+            searchRegion(link.dataset.org, link.dataset.region, link.dataset.show);
+        });
+
         // Load tables on page load
         loadRegionTables();
+
+        // Shows what the URL asks for without adding a history entry (page load, Back, Forward)
+        function restoreFromUrl() {
+            const query = new URLSearchParams(location.search);
+            const region = query.get('region');
+            if (!region) {
+                lastSearch = null;
+                document.getElementById('org_all').closest('.radio-item').click();
+                document.getElementById('region_id').value = '';
+                document.getElementById('results').innerHTML = '';
+                return;
+            }
+            const organization = query.get('organization') || '';
+            if (lastSearch === `\${organization}|\${region}`) {
+                document.querySelectorAll('.region-block').forEach(block => applyFilter(block, filterFor(query.get('show'))));
+                return;
+            }
+            replaceNextHistory = true;
+            searchRegion(organization, region, query.get('show'));
+        }
+
+        window.addEventListener('popstate', restoreFromUrl);
+        restoreFromUrl();
     </script>
 </body>
 </html>
