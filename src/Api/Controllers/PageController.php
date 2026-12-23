@@ -680,37 +680,37 @@ data = response.<span class="fn">json</span>()</code></pre>
             <details>
                 <summary>
                     <span class="method-badge method-post">POST</span>
-                    <span class="endpoint-path">/helioviewer/distributions/size/{size}/from/{from}/to/{to}</span>
+                    <span class="endpoint-path">/helioviewer/distributions/binsize/{binsize}/from/{from}/to/{to}</span>
                     <span class="endpoint-desc">Event count distributions</span>
                 </summary>
                 <div class="endpoint-detail">
-                    <p>Get event count distributions aggregated into time buckets.</p>
+                    <p>Get event count distributions aggregated into time buckets. Times in the response are UTC strings (<code>2025-03-15T00:00:00Z</code>).</p>
                     <table class="param-table">
                         <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
-                        <tr><td><code>size</code></td><td>path</td><td>Bucket size: <code>30m</code>, <code>h</code>, <code>D</code>, <code>W</code>, <code>M</code>, <code>Y</code></td></tr>
-                        <tr><td><code>from</code></td><td>path</td><td>Start time (Unix timestamp)</td></tr>
-                        <tr><td><code>to</code></td><td>path</td><td>End time (Unix timestamp)</td></tr>
+                        <tr><td><code>binsize</code></td><td>path</td><td>Bin size: <code>30m</code>, <code>1h</code>, <code>1d</code>, <code>1W</code> (week), <code>1M</code> (month), <code>1y</code></td></tr>
+                        <tr><td><code>from</code></td><td>path</td><td>Start time, UTC (any supported timestamp format)</td></tr>
+                        <tr><td><code>to</code></td><td>path</td><td>End time, UTC (any supported timestamp format)</td></tr>
                         <tr><td><code>paths</code></td><td>body (JSON)</td><td>Array of event path prefixes</td></tr>
                     </table>
                     <pre><code><span class="kw">import</span> requests
 
 response = requests.<span class="fn">post</span>(
-    <span class="str">"https://events.helioviewer.org/helioviewer/distributions/size/D/from/1741996800/to/1742256000"</span>,
+    <span class="str">"https://events.helioviewer.org/helioviewer/distributions/binsize/1d/from/2025-03-15T00:00:00Z/to/2025-03-18T00:00:00Z"</span>,
     json={<span class="str">"paths"</span>: [<span class="str">"HEK&gt;&gt;Flare"</span>, <span class="str">"CCMC&gt;&gt;DONKI&gt;&gt;CME"</span>]}
 )
 data = response.<span class="fn">json</span>()</code></pre>
                     <p><strong>Example response:</strong></p>
                     <pre><code>{
   "paths": ["HEK&gt;&gt;Flare", "CCMC&gt;&gt;DONKI&gt;&gt;CME"],
-  "size": "D",
-  "from": 1741996800,
-  "to": 1742256000,
+  "binsize": "1d",
+  "from": "2025-03-15T00:00:00Z",
+  "to": "2025-03-18T00:00:00Z",
   "event_types": ["CE", "FL"],
   "buckets": [
-    {"start": 1741996800, "counts": {"CE": 9, "FL": 33}},
-    {"start": 1742083200, "counts": {"CE": 13, "FL": 73}},
-    {"start": 1742169600, "counts": {"CE": 16, "FL": 79}},
-    {"start": 1742256000, "counts": {"CE": 16, "FL": 49}}
+    {"start": "2025-03-15T00:00:00Z", "counts": {"CE": 9, "FL": 33}},
+    {"start": "2025-03-16T00:00:00Z", "counts": {"CE": 13, "FL": 73}},
+    {"start": "2025-03-17T00:00:00Z", "counts": {"CE": 16, "FL": 79}},
+    {"start": "2025-03-18T00:00:00Z", "counts": {"CE": 16, "FL": 49}}
   ]
 }</code></pre>
                 </div>
